@@ -142,3 +142,424 @@ body {
     @apply font-sans;
   }
 }
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fadeUp 1s ease;
+}
+
+@keyframes floating {
+
+  0%,100%{
+    transform:translateY(0px);
+  }
+
+  50%{
+    transform:translateY(-12px);
+  }
+
+}
+
+.float{
+  animation:floating 4s ease-in-out infinite;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-18px);
+  }
+
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes loading {
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes shineClick {
+  0% {
+    box-shadow: 0 0 0 rgba(34, 197, 94, 0);
+  }
+
+  50% {
+    box-shadow:
+      0 0 15px rgba(34, 197, 94, 0.6),
+      0 0 35px rgba(34, 197, 94, 0.35);
+  }
+
+  100% {
+    box-shadow: 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.shine-click {
+  animation: shineClick 0.8s ease;
+}
+
+@keyframes bannerGlow {
+  0% {
+    box-shadow:
+      0 0 0 rgba(34, 197, 94, 0),
+      0 0 0 rgba(16, 185, 129, 0);
+  }
+
+  50% {
+    box-shadow:
+      0 0 25px rgba(34, 197, 94, 0.8),
+      0 0 55px rgba(34, 197, 94, 0.6),
+      0 0 90px rgba(16, 185, 129, 0.35);
+  }
+
+  100% {
+    box-shadow:
+      0 0 0 rgba(34, 197, 94, 0),
+      0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.banner-glow:hover {
+  animation: bannerGlow 1.2s ease-in-out;
+}
+@keyframes progressGrow {
+  from {
+    width: 0;
+  }
+}
+
+.progress-animate {
+  animation: progressGrow 1.2s ease-out;
+}
+
+@keyframes ambientMove1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(120px, 60px) scale(1.25);
+  }
+}
+
+@keyframes ambientMove2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-100px, -80px) scale(1.2);
+  }
+}
+
+@keyframes ambientMove3 {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(70px, -100px);
+  }
+}
+
+.ambient-1 {
+  animation: ambientMove1 12s ease-in-out infinite;
+}
+
+.ambient-2 {
+  animation: ambientMove2 15s ease-in-out infinite;
+}
+
+.ambient-3 {
+  animation: ambientMove3 10s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-8px) scale(1.04);
+  }
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes loadingShine {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes dotPulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.loading-logo {
+  animation: logoFloat 3s ease-in-out infinite;
+}
+
+.loading-ring {
+  animation: spinSlow 8s linear infinite;
+}
+
+.loading-glow {
+  animation: glowPulse 3s ease-in-out infinite;
+}
+
+.loading-dot {
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.loading-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes particleMove {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0.15;
+  }
+
+  50% {
+    opacity: 0.6;
+  }
+
+  100% {
+    transform: translateY(-120px) translateX(40px);
+    opacity: 0;
+  }
+}
+
+.loading-particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 12px #34d399;
+  animation: particleMove 5s ease-in-out infinite;
+}
+
+/* Login card entrance animation */
+@keyframes loginCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.login-card-animation {
+  animation: loginCardEnter 0.8s ease-out;
+}
+
+/* ============================= */
+/* Animated Background Glows      */
+/* ============================= */
+
+@keyframes glowMoveLeft {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(80px, 60px) scale(1.15);
+  }
+}
+
+@keyframes glowMoveRight {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-70px, -50px) scale(1.12);
+  }
+}
+
+@keyframes centerGlow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+}
+
+.glow-left {
+  animation: glowMoveLeft 8s ease-in-out infinite;
+}
+
+.glow-right {
+  animation: glowMoveRight 10s ease-in-out infinite;
+}
+
+.glow-center {
+  animation: centerGlow 6s ease-in-out infinite;
+}
+
+/* ============================= */
+/* Floating Glass Shapes         */
+/* ============================= */
+
+@keyframes glassFloatLeft {
+  0%,
+  100% {
+    transform: translateY(0) rotate(12deg);
+  }
+
+  50% {
+    transform: translateY(-25px) rotate(18deg);
+  }
+}
+
+@keyframes glassFloatRight {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-12deg);
+  }
+
+  50% {
+    transform: translateY(25px) rotate(-18deg);
+  }
+}
+
+.glass-float-left {
+  animation: glassFloatLeft 7s ease-in-out infinite;
+}
+
+.glass-float-right {
+  animation: glassFloatRight 9s ease-in-out infinite;
+}
+
+/* ============================= */
+/* Animated Particles             */
+/* ============================= */
+
+@keyframes particleFloat1 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.4;
+  }
+
+  50% {
+    transform: translate(25px, -35px);
+    opacity: 1;
+  }
+}
+
+@keyframes particleFloat2 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.3;
+  }
+
+  50% {
+    transform: translate(-30px, 25px);
+    opacity: 0.9;
+  }
+}
+
+@keyframes particleFloat3 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translate(20px, 30px);
+    opacity: 1;
+  }
+}
+
+.particle-1 {
+  animation: particleFloat1 5s ease-in-out infinite;
+}
+
+.particle-2 {
+  animation: particleFloat2 7s ease-in-out infinite;
+}
+
+.particle-3 {
+  animation: particleFloat3 6s ease-in-out infinite;
+}

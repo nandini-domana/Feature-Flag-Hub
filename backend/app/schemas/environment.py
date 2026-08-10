@@ -1,11 +1,26 @@
 from pydantic import BaseModel
 
 
+from pydantic import BaseModel, ConfigDict
+
 class EnvironmentCreate(BaseModel):
     name: str
     slug: str
     description: str | None = None
-    color: str | None = "#3B82F6"
+    color: str = "#3B82F6"
+    is_default: bool = False
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Production",
+                "slug": "prod",
+                "description": "Production environment",
+                "color": "#22C55E",
+                "is_default": True
+            }
+        }
+    )
 
 
 class EnvironmentResponse(EnvironmentCreate):

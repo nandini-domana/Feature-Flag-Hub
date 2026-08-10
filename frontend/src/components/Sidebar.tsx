@@ -7,37 +7,52 @@ import {
   GitBranch,
   FileText,
   Activity,
+  Trash2,
+  Settings,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 
 export default function Sidebar() {
 
+  const { t } = useTranslation();
+
   const menuItems = [
     {
-      name: "Dashboard",
+      name: t("Dashboard"),
       path: "/dashboard",
       icon: LayoutDashboard,
     },
     {
-      name: "Environments",
+      name: t("Environments"),
       path: "/environments",
       icon: Layers,
     },
     {
-      name: "Feature Flags",
+      name: t("Feature Flags"),
       path: "/feature-flags",
       icon: Flag,
     },
     {
-      name: "Audit Logs",
+      name: t("Audit Logs"),
       path: "/audit-logs",
       icon: FileText,
     },
     {
-      name: "System Status",
+      name: t("Cleanup"),
+      path: "/cleanup",
+      icon: Trash2,
+    },
+    {
+      name: t("System Status"),
       path: "/system-status",
       icon: Activity,
     },
+    {
+  name: t("Settings"),
+  path: "/settings",
+  icon: Settings,
+},
   ];
 
 
@@ -51,7 +66,7 @@ export default function Sidebar() {
     </div>
 
     <h1 className="ml-3 text-xl font-bold">
-      FLAG HUB
+      {t("FLAG HUB")}
     </h1>
   </div>
 

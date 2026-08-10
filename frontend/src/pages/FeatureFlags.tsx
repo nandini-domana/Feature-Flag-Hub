@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Trash2} from "lucide-react";
 import { getEnvironments } from "../api/environments";
 import {
   getFeatureFlags,
@@ -9,6 +9,8 @@ import {
   toggleFeatureFlag,
   deleteFeatureFlag,
 } from "../api/featureFlag";
+import { useTranslation } from "react-i18next";
+import { useEnvironment } from "./EnvironmentContext";
 
 interface FeatureFlag {
   id: number;
@@ -29,6 +31,10 @@ export default function FeatureFlags() {
 
   const [showModal, setShowModal] = useState(false);
 
+  const { t } = useTranslation();
+
+
+  const { selectedEnvironment } = useEnvironment();
 
   const [search, setSearch] = useState("");
 
@@ -53,7 +59,14 @@ export default function FeatureFlags() {
   try {
     const data = await getFeatureFlags();
 
-    setFlags(data);
+const filteredData = selectedEnvironment
+  ? data.filter(
+      (flag: FeatureFlag) =>
+        flag.environment_id === selectedEnvironment.id
+    )
+  : data;
+
+setFlags(filteredData);
 
   } catch (error: any) {
   console.log(error);
@@ -68,12 +81,8 @@ export default function FeatureFlags() {
 
 
   useEffect(() => {
-    loadFlags();
-    getEnvironments().then((data) => {
-  setEnvironments(data);
-});
-  }, []);
-
+  loadFlags();
+}, [selectedEnvironment]);
 
 
   // Create flag
@@ -118,11 +127,20 @@ export default function FeatureFlags() {
   );
 
   const handleToggle = async (flag: FeatureFlag) => {
+  setFlags((prev) =>
+    prev.map((f) =>
+      f.id === flag.id
+        ? { ...f, enabled: !f.enabled }
+        : f
+    )
+  );
+
   try {
-await toggleFeatureFlag(flag.id);
+    await toggleFeatureFlag(flag.id);
     loadFlags();
-  } catch(error) {
-    console.log("Toggle failed", error);
+  } catch (error) {
+    loadFlags();
+    console.log(error);
   }
 };
 
@@ -152,19 +170,29 @@ const saveEdit = async () => {
   if (!editingFlag) return;
 
   try {
-    await updateFeatureFlag(editingFlag.id, {
+    const data = {
       name: editingFlag.name,
       key: editingFlag.key,
       description: editingFlag.description,
+      type: editingFlag.type,
       enabled: editingFlag.enabled,
-      environment_id: editingFlag.environment_id
-    });
+      environment_id: editingFlag.environment_id,
+    };
+
+    console.log("Updating flag:", data);
+
+    await updateFeatureFlag(editingFlag.id, data);
+
+    alert("Feature Flag updated successfully");
 
     setEditingFlag(null);
     loadFlags();
 
-  } catch(error) {
+  } catch (error: any) {
     console.log("Update failed", error);
+    console.log("Backend error:", error.response?.data);
+
+    alert(JSON.stringify(error.response?.data));
   }
 };
 
@@ -201,13 +229,44 @@ const handleEdit = async (flag: FeatureFlag) => {
 
         <div>
           <h1 className="text-3xl font-bold font-mono">
-            Feature Flags
+            {t("Feature Flags")}
           </h1>
 
           <p className="text-slate-400">
-            Manage feature toggles
+            {t("Manage feature toggles")}
           </p>
         </div>
+
+        <div className="grid grid-cols-3 gap-4 mt-6 mb-6">
+
+<div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
+<p className="text-slate-400 text-sm">
+{t("Total Flags")}
+</p>
+<h2 className="text-3xl font-bold text-green-400">
+{flags.length}
+</h2>
+</div>
+
+<div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
+<p className="text-slate-400 text-sm">
+{t("Enabled")}
+</p>
+<h2 className="text-3xl font-bold text-green-400">
+{flags.filter(f=>f.enabled).length}
+</h2>
+</div>
+
+<div className="bg-slate-900 rounded-xl border border-slate-800 p-5">
+<p className="text-slate-400 text-sm">
+{t("Disabled")}
+</p>
+<h2 className="text-3xl font-bold text-red-400">
+{flags.filter(f=>!f.enabled).length}
+</h2>
+</div>
+
+</div>
 
 
         <button
@@ -215,10 +274,10 @@ onClick={() => {
   console.log("Create clicked");
   setShowModal(true);
 }}          
-className="flex items-center gap-2 text-green-600"
-        >
+className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-black font-semibold px-5 py-3 rounded-xl shadow-lg transition-all hover:scale-105"
+>
           <Plus size={18}/>
-          Create Flag
+          {t("Create Flag")}
         </button>
 
       </div>
@@ -228,8 +287,7 @@ className="flex items-center gap-2 text-green-600"
 
       {/* Search */}
 
-      <div className="flex items-center gap-2 border border-slate-700 p-2 rounded w-full max-w-md">
-
+<div className="flex items-center gap-3 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 max-w-md shadow-md">
         <Search size={18}/>
 
         <input
@@ -246,30 +304,28 @@ className="flex items-center gap-2 text-green-600"
 
       {/* Table */}
 
-      <div className="border border-slate-800 rounded">
-
+<div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-lg shadow-black/20">
       {loading ? (
 
         <p className="p-5">
-          Loading...
+          {t("Loading...")}
         </p>
 
       ) : (
 
         <table className="w-full">
 
-          <thead className="bg-slate-900">
-
+<thead className="bg-slate-800 sticky top-0 z-10">
   <tr>
-    <th className="p-3 text-left">Name</th>
-    <th className="p-3 text-left">Key</th>
-    <th className="p-3 text-left">Description</th>
-    <th className="p-3 text-left">Type</th>
-    <th className="p-3 text-left">Status</th>
+    <th className="p-3 text-left">{t("Name")}</th>
+    <th className="p-3 text-left">{t("Key")}</th>
+    <th className="p-3 text-left">{t("Description")}</th>
+    <th className="p-3 text-left">{t("Type")}</th>
+    <th className="p-3 text-left">{t("Status")}</th>
 
-    <th className="p-3 text-left">Actions</th>
-<th className="p-3 text-left">Last Updated</th>
-<th className="p-3 text-left">Source</th>
+    <th className="p-3 text-left">{t("Actions")}</th>
+<th className="p-3 text-left">{t("Last Updated")}</th>
+<th className="p-3 text-left">{t("Source")}</th>
 
   </tr>
 
@@ -282,14 +338,14 @@ className="flex items-center gap-2 text-green-600"
 
             <tr
               key={flag.id}
-              className="border-t border-slate-800"
+              className="border-t border-slate-800 hover:bg-slate-800/60 transition-colors duration-200"
             >
 
               <td className="p-3">
 
   <button
 onClick={() => navigate(`/flags/${flag.id}`)}
-    className="text-green-400 hover:underline"
+    className="font-semibold text-green-400 hover:text-green-300 transition"
   >
     {flag.name || flag.key}
   </button>
@@ -310,12 +366,20 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
 
               <td className="p-3">
-                {flag.enabled ? "ON" : "OFF"}
-              </td>
+  <span
+    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+      flag.enabled
+        ? "bg-green-500/20 text-green-400"
+        : "bg-red-500/20 text-red-400"
+    }`}
+  >
+    {flag.enabled ? t("ON") : t("OFF")}
+  </span>
+</td>
 
 
               <td className="p-3">
-  {flag.lastUpdated || "Just now"}
+  {flag.lastUpdated || t("Just now")}
 </td>
 
 <td className="p-3">
@@ -327,33 +391,48 @@ onClick={() => navigate(`/flags/${flag.id}`)}
         : "bg-blue-700"
     }`}
   >
-    {flag.status || "Live"}
+    {flag.status || t("Live")}
   </span>
 
 </td>
 
-              <td className="p-3">
+               <td className="p-3">
 
-  <div className="flex gap-2">
+  <div className="flex items-center gap-4">
 
+    {/* Toggle Switch */}
     <button
       onClick={() => handleToggle(flag)}
-      className="bg-yellow-600 px-3 py-1 rounded"
+      className={`relative inline-flex h-6 w-11 rounded-full transition-all duration-300 ${
+        flag.enabled ? "bg-green-500" : "bg-slate-600"
+      }`}
     >
-      {flag.enabled ? "Disable" : "Enable"}
+      <span
+  className={`absolute h-5 w-5 rounded-full bg-white transition-transform duration-300 ${
+    flag.enabled ? "right-0.5" : "left-0.5"
+  }`}
+/>
     </button>
 
+    {/* Edit */}
+    <button
+      onClick={() => setEditingFlag(flag)}
+      className="text-green-400 hover:text-green-300"
+    >
+<span className="hover:text-green-300 transition font-medium">
+  {t("Edit")}
+</span>
+    </button>
 
-    <button onClick={() => setEditingFlag(flag)}>
-  Edit
-</button>
-
-
+    {/* Delete Icon */}
     <button
       onClick={() => handleDelete(flag.id)}
-      className="bg-red-600 px-3 py-1 rounded"
+      className="text-red-500 hover:text-red-400"
     >
-      Delete
+<Trash2
+    size={18}
+    className="hover:scale-110 transition"
+/>
     </button>
 
   </div>
@@ -380,19 +459,22 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
       {showModal && (
 
-<div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
+<div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+  <div className="w-[400px] bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl">
 
-          <div className="bg-slate-900 p-6 rounded w-96">
 
+            <h2 className="text-3xl font-bold text-green-400">
+{t("Create Feature Flag")}
+</h2>
 
-            <h2 className="text-xl font-bold mb-4">
-              Create Feature Flag
-            </h2>
+<p className="text-slate-400 mt-1 mb-4">
+{t("Create a new feature flag for your application.")}
+</p>
 
 
             <input
-              className="w-full mb-3 p-2 bg-slate-800 rounded"
-              placeholder="Name"
+className="w-full h-11 mb-4 bg-slate-900 border border-slate-600 rounded-2xl px-6 text-white placeholder-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500 outline-none transition"
+placeholder="Name"
               value={formData.name}
               onChange={(e)=>
                 setFormData({
@@ -404,8 +486,8 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
 
             <input
-              className="w-full mb-3 p-2 bg-slate-800 rounded"
-              placeholder="Key"
+className="w-full h-11 mb-4 bg-slate-900 border border-slate-600 rounded-2xl px-5 text-white placeholder-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500 outline-none transition"
+placeholder="Key"
               value={formData.key}
               onChange={(e)=>
                 setFormData({
@@ -417,8 +499,8 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
 
             <input
-              className="w-full mb-3 p-2 bg-slate-800 rounded"
-              placeholder="Description"
+className="w-full h-11 mb-4 bg-slate-900 border border-slate-600 rounded-2xl px-5 text-white placeholder-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500 outline-none transition"
+placeholder="Description"
               value={formData.description}
               onChange={(e)=>
                 setFormData({
@@ -429,8 +511,10 @@ onClick={() => navigate(`/flags/${flag.id}`)}
             />
 
             <select
-  className="w-full mb-3 p-2 bg-slate-800 rounded"
-  value={formData.type}
+
+className="w-full h-11 mb-4 bg-slate-900 border border-slate-600 rounded-2xl px-5 text-white placeholder-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500 outline-none transition"
+
+value={formData.type}
   onChange={(e) =>
     setFormData({
       ...formData,
@@ -438,14 +522,13 @@ onClick={() => navigate(`/flags/${flag.id}`)}
     })
   }
 >
-  <option value="boolean">Boolean</option>
-  <option value="string">String</option>
-  <option value="number">Number</option>
+  <option value="boolean">{t("Boolean")}</option>
+  <option value="string">{t("String")}</option>
+  <option value="number">{t("Number")}</option>
 </select>
 
-
-            <select
-  className="w-full mb-3 p-2 bg-slate-800 rounded"
+<select
+  className="w-full h-11 mb-4 bg-slate-900 border border-slate-600 rounded-2xl px-5 text-white placeholder-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500 outline-none transition"
   value={formData.environment_id}
   onChange={(e) =>
     setFormData({
@@ -454,50 +537,34 @@ onClick={() => navigate(`/flags/${flag.id}`)}
     })
   }
 >
-  <option value={0}>Select Environment</option>
+  <option value={0}>{t("Select Environment")}</option>
 
   {environments.map((env: any) => (
     <option key={env.id} value={env.id}>
       {env.name}
     </option>
   ))}
+</select>
 
-  <select
-  className="w-full mb-3 p-2 bg-slate-800 rounded"
-  value={formData.type}
-  onChange={(e) =>
-    setFormData({
-      ...formData,
-      type: e.target.value,
-    })
-  }
+            <div className="flex justify-center gap-5 mt-8">
+
+<button
+type="button"
+onClick={handleCreate}
+className="bg-green-500 hover:bg-green-600 px-8 py-3 rounded-xl font-semibold text-black"
 >
-  <option value="boolean">Boolean</option>
-  <option value="string">String</option>
-  <option value="number">Number</option>
-</select>
-</select>
+{t("Save")}
+</button>
 
+<button
+type="button"
+onClick={() => setShowModal(false)}
+className="bg-slate-300 hover:bg-slate-400 text-black px-8 py-3 rounded-xl font-semibold"
+>
+{t("Cancel")}
+</button>
 
-
-            <div className="flex gap-2">
-
-              <button
-                onClick={handleCreate}
-                className="bg-green-600 px-4 py-2 rounded"
-              >
-                Save
-              </button>
-
-
-              <button
-                onClick={()=>setShowModal(false)}
-                className="bg-slate-700 px-4 py-2 rounded"
-              >
-                Cancel
-              </button>
-
-            </div>
+</div>
 
 
           </div>
@@ -512,11 +579,11 @@ onClick={() => navigate(`/flags/${flag.id}`)}
     <div className="bg-[#111827] text-white w-[420px] rounded-2xl shadow-xl p-6 border border-gray-700">
 
       <h2 className="text-2xl font-bold mb-6 text-green-400">
-        Edit Feature Flag
+        {t("Edit Feature Flag")}
       </h2>
 
       <label className="block text-sm mb-2 text-gray-300">
-        Feature Name
+        {t("Feature Name")}
       </label>
 
       <input
@@ -532,7 +599,7 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
 
       <label className="block text-sm mb-2 text-gray-300">
-        Key
+        {t("Key")}
       </label>
 
       <input
@@ -548,7 +615,7 @@ onClick={() => navigate(`/flags/${flag.id}`)}
 
 
       <label className="block text-sm mb-2 text-gray-300">
-        Description
+        {t("Description")}
       </label>
 
       <textarea
@@ -578,7 +645,7 @@ onClick={() => navigate(`/flags/${flag.id}`)}
         />
 
         <span className="text-gray-300">
-          Enable Feature
+          {t("Enable Feature")}
         </span>
 
       </div>
@@ -590,7 +657,7 @@ onClick={() => navigate(`/flags/${flag.id}`)}
           className="px-5 py-2 rounded-lg bg-gray-700 hover:bg-gray-600"
           onClick={() => setEditingFlag(null)}
         >
-          Cancel
+          {t("Cancel")}
         </button>
 
 
@@ -598,7 +665,7 @@ onClick={() => navigate(`/flags/${flag.id}`)}
           className="px-5 py-2 rounded-lg bg-green-500 text-black font-semibold hover:bg-green-400"
           onClick={saveEdit}
         >
-          Save
+          {t("Save")}
         </button>
 
       </div>

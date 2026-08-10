@@ -5,7 +5,8 @@ import {
   createOverride,
   deleteOverride,
 } from "../api/overrides";
-import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router-dom";
 
 
 
@@ -23,12 +24,16 @@ export default function EnvironmentOverrides(){
 
   const [showModal,setShowModal] = useState(false);
 
+  const { t } = useTranslation();
+
   const [formData,setFormData] = useState({
     environment:"",
     enabled:false
   });
 
 const { flagId } = useParams();
+
+const navigate = useNavigate();
 
 
   const loadOverrides = async()=>{
@@ -140,6 +145,13 @@ return(
 <div className="space-y-6">
 
 
+<button
+  onClick={() => navigate(`/flags/${flagId}`)}
+  className="mb-6 bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg text-white transition"
+>
+  {t("← Back to Flag Details")}
+</button>
+
 {/* Header */}
 
 <div className="flex justify-between items-center">
@@ -148,12 +160,12 @@ return(
 <div>
 
 <h1 className="text-3xl font-bold font-mono">
-Environment Overrides
+{t("Environment Overrides")}
 </h1>
 
 
 <p className="text-slate-400">
-Manage feature flag values per environment
+{t("Manage feature flag values per environment")}
 </p>
 
 </div>
@@ -167,7 +179,7 @@ className="flex items-center gap-2 bg-green-600 px-4 py-2 rounded"
 
 <Plus size={18}/>
 
-Add Override
+{t("Add Override")}
 
 </button>
 
@@ -186,7 +198,7 @@ Add Override
 {loading ? (
 
 <p className="p-5">
-Loading...
+{t("Loading...")}
 </p>
 
 
@@ -201,17 +213,17 @@ Loading...
 <tr>
 
 <th className="p-3 text-left">
-Environment
+{t("Environment")}
 </th>
 
 
 <th className="p-3 text-left">
-Status
+{t("Status")}
 </th>
 
 
 <th className="p-3 text-left">
-Actions
+{t("Actions")}
 </th>
 
 
@@ -251,7 +263,7 @@ item.enabled
 }
 >
 
-{item.enabled ? "ON":"OFF"}
+{item.enabled ? t("ON"):t("OFF")}
 
 </span>
 
@@ -308,7 +320,7 @@ className="bg-red-600 px-3 py-1 rounded"
 
 
 <h2 className="text-xl font-bold mb-4">
-Add Environment Override
+{t("Add Environment Override")}
 </h2>
 
 
@@ -330,22 +342,22 @@ environment:e.target.value
 
 
 <option value="">
-Select Environment
+{t("Select Environment")}
 </option>
 
 
 <option value="development">
-Development
+{t("Development")}
 </option>
 
 
 <option value="testing">
-Testing
+{t("Testing")}
 </option>
 
 
 <option value="production">
-Production
+{t("Production")}
 </option>
 
 
@@ -372,7 +384,7 @@ enabled:e.target.checked
 />
 
 
-Enable Feature
+{t("Enable Feature")}
 
 </label>
 
@@ -390,7 +402,7 @@ className="bg-green-600 px-4 py-2 rounded"
 
 >
 
-Save
+{t("Save")}
 
 </button>
 
@@ -404,7 +416,7 @@ className="bg-slate-700 px-4 py-2 rounded"
 
 >
 
-Cancel
+{t("Cancel")}
 
 </button>
 

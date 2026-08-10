@@ -10,7 +10,12 @@ router = APIRouter(prefix="/environments", tags=["Environments"])
 
 
 # Create Environment
-@router.post("/", response_model=EnvironmentResponse)
+@router.post(
+    "/",
+    response_model=EnvironmentResponse,
+    summary="Create Environment",
+    description="Creates a new environment."
+)
 def create_environment(
     environment: EnvironmentCreate,
     db: Session = Depends(get_db)
@@ -42,7 +47,12 @@ def create_environment(
 # Get All Environments
 
 # Get Single Environment
-@router.get("/", response_model=list[EnvironmentResponse])
+@router.get(
+    "/",
+    response_model=list[EnvironmentResponse],
+    summary="Get All Environments",
+    description="Returns all environments."
+)
 def get_environments(db: Session = Depends(get_db)):
 
     environments = db.query(Environment).all()
@@ -75,7 +85,12 @@ def get_environments(db: Session = Depends(get_db)):
 
 
 # Update Environment
-@router.put("/{environment_id}", response_model=EnvironmentResponse)
+@router.put(
+    "/{environment_id}",
+    response_model=EnvironmentResponse,
+    summary="Update Environment",
+    description="Updates an existing environment."
+)
 def update_environment(
     environment_id: int,
     environment: EnvironmentCreate,
@@ -103,7 +118,11 @@ def update_environment(
 
 
 # Delete Environment
-@router.delete("/{environment_id}")
+@router.delete(
+    "/{environment_id}",
+    summary="Delete Environment",
+    description="Deletes an environment."
+)
 def delete_environment(
     environment_id: int,
     db: Session = Depends(get_db)

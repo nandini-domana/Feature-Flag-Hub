@@ -109,7 +109,7 @@ export const deleteTargetingRule = async (
 ) => {
 
   const res = await api.delete(
-    `/targeting-rules/${ruleId}`
+    `/feature-flags/rules/${ruleId}`
   );
 
   return res.data;
@@ -137,4 +137,42 @@ export const deleteGroup = async (
 
   return res.data;
 
+};
+
+export const getPercentageRollout = async (flagId: number) => {
+  const response = await fetch(
+    `http://127.0.0.1:8000/percentage-rollout/${flagId}`
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to get percentage rollout");
+  }
+
+  return response.json();
+};
+
+
+export const savePercentageRollout = async (
+  flagId: number,
+  percentage: number
+) => {
+  const response = await fetch(
+    "http://127.0.0.1:8000/percentage-rollout/",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        flag_id: flagId,
+        percentage: percentage,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to save percentage rollout");
+  }
+
+  return response.json();
 };

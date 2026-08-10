@@ -12,44 +12,100 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+} from "recharts";
+
 import { useEffect, useState } from "react";
 import { getFeatureFlags } from "../api/featureFlag";
 import { getAuditLogs } from "../api/auditLogs";
 import { getTargetingRules } from "../api/targeting";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+function AnimatedNumber({ value }: { value: string }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const target = parseInt(value) || 0;
+
+    let current = 0;
+
+    const interval = setInterval(() => {
+      current += Math.ceil(target / 15);
+
+      if (current >= target) {
+        current = target;
+        clearInterval(interval);
+      }
+
+      setDisplay(current);
+    }, 40);
+
+    return () => clearInterval(interval);
+  }, [value]);
+
+  return <>{display}</>;
+}
 
 
 export default function Dashboard() {
 
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
 const[auditLogs, setAuditLogs] = useState<any[]>([]);
 const [totalFlags, setTotalFlags] = useState(0);
 const [enabledFlags, setEnabledFlags] = useState(0);
+const [totalRules, setTotalRules] = useState(0);
+const [activeBox, setActiveBox] = useState("");
+
+const flagStatusData = [
+  {
+    name: t("Enabled"),
+    value: enabledFlags,
+  },
+  {
+    name: t("Disabled"),
+    value: Math.max(totalFlags - enabledFlags, 0),
+  },
+];
+
+const totalFlagsData = [
+  {
+    name: t("Total Flags"),
+    value: totalFlags,
+  },
+];
+
+const COLORS = ["#22c55e", "#ef4444"];
 
 const [stats, setStats] = useState([
   {
-    title: "Total Flags",
+    title: t("Total Flags"),
     value: "0",
-    description: "Active feature toggles",
+    description: t("Active feature toggles"),
     icon: Flag,
   },
   {
-    title: "Enabled Flags",
+    title: t("Enabled Flags"),
     value: "0",
-    description: "Currently returning true",
+    description: t("Currently returning true"),
     icon: CheckCircle2,
   },
   {
-    title: "Active Rules",
+    title: t("Active Rules"),
     value: "0",
-    description: "Complex targeting conditions",
+    description: t("Complex targeting conditions"),
     icon: Layers,
   },
   {
-    title: "Recent Changes",
+    title: t("Recent Changes"),
     value: "0",
-    description: "Audit log entries",
+    description: t("Audit log entries"),
     icon: Activity,
   },
 ]);
@@ -63,39 +119,41 @@ async function loadDashboard() {
 );
     const logs = await getAuditLogs();
 
-    let totalRules = 0;
+    let rulesCount = 0;
 
-    for (const flag of flags) {
-      try {
-        const rules = await getTargetingRules(flag.id);
-        totalRules += rules.length;
-      } catch {}
-    }
+for (const flag of flags) {
+  try {
+    const rules = await getTargetingRules(flag.id);
+    rulesCount += rules.length;
+  } catch {}
+}
+
+setTotalRules(rulesCount);
     setAuditLogs(logs);
 
     setStats([
       {
-        title: "Total Flags",
+        title: t("Total Flags"),
         value: String(flags.length),
-        description: "Active feature toggles",
+        description: t("Active feature toggles"),
         icon: Flag,
       },
       {
-        title: "Enabled Flags",
+        title: t("Enabled Flags"),
         value: String(flags.filter((f:any) => f.enabled).length),
-        description: "Currently returning true",
+        description: t("Currently returning true"),
         icon: CheckCircle2,
       },
       {
-        title: "Active Rules",
-        value: String(totalRules),
-        description: "Complex targeting conditions",
+        title: t("Active Rules"),
+        value: String(rulesCount),
+        description: t("Complex targeting conditions"),
         icon: Layers,
       },
       {
-  title: "Recent Changes",
+  title: t("Recent Changes"),
   value: logs.length > 99 ? "99+" : String(logs.length),
-  description: "Audit log entries",
+  description: t("Audit log entries"),
   icon: Activity,
 },
 ]);
@@ -120,13 +178,82 @@ useEffect(() => {
   return (
     <div className="space-y-8">
 
+<div className="banner-glow bg-gradient-to-r from-emerald-600 to-green-500 rounded-2xl p-5 mb-6 shadow-lg transition-all duration-300"> 
+<div className="flex justify-between items-center flex-wrap gap-4">
+
+<div>
+
+<h1 className="text-4xl font-extrabold tracking-tight text-white">
+{t("Feature Flags")}
+</h1>
+
+<p className="text-green-100 mt-1">
+{t("Enterprise Feature Management Dashboard")}
+</p>
+
+</div>
+
+<div className="flex gap-4">
+
+<div className="bg-white/20 rounded-xl px-4 py-2 text-center">
+<p className="text-xs text-green-100">{t("Flags")}</p>
+<h2 className="text-xl font-bold text-white">
+{totalFlags}
+</h2>
+</div>
+
+<div className="bg-white/20 rounded-xl px-4 py-2 text-center">
+<p className="text-xs text-green-100">{t("Enabled")}</p>
+<h2 className="text-xl font-bold text-white">
+{enabledFlags}
+</h2>
+</div>
+
+<div className="bg-white/20 rounded-xl px-4 py-2 text-center">
+<p className="text-xs text-green-100">{t("Logs")}</p>
+<h2 className="text-xl font-bold text-white">
+{auditLogs.length}
+</h2>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<div className="mb-6 flex justify-between items-center">
+  <div>
+    <h2 className="text-2xl font-bold text-white">
+      {t("Welcome back, Admin 👋")}
+    </h2>
+
+    <p className="text-slate-400 mt-2">
+      {t("Here's what's happening in your Feature Flag platform today.")}
+    </p>
+  </div>
+
+  <div className="text-right">
+    <p className="text-slate-500 text-sm">
+      {t("Today's Date")}
+    </p>
+
+    <h3 className="text-emerald-400 font-bold">
+      {new Date().toLocaleDateString()}
+    </h3>
+  </div>
+
+</div>
+
       <div>
         <h1 className="text-4xl font-black tracking-tight">
-          System Overview
-        </h1>
+  {t("systemOverview")}
+</h1>
 
         <p className="text-slate-400 mt-2 text-lg">
-          Viewing metrics across all environments
+          {t("Viewing metrics across all environments")}
         </p>
       </div>
 
@@ -136,26 +263,123 @@ useEffect(() => {
 
           return (
             <Card
-              key={item.title}
-              className="bg-slate-900 border-slate-800 rounded-xl"
-            >
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-slate-400 text-sm">
-                  {item.title}
-                </CardTitle>
+  key={item.title}
+className="fade-up group relative overflow-hidden bg-slate-900/90 border border-slate-800 rounded-2xl hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/20 transition-all duration-300 hover:-translate-y-2 cursor-pointer"
+  style={{
+    animationDelay: `${stats.indexOf(item) * 0.15}s`,
+  }}
+>
 
-                <Icon className="h-5 w-5 text-slate-500" />
-              </CardHeader>
+  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition duration-500 bg-gradient-to-br from-emerald-500/10 to-transparent"></div>
+              <CardHeader className="relative flex flex-row justify-between items-center">
 
-              <CardContent>
-                <h2 className="text-4xl font-bold text-white">
-                  {item.value}
-                </h2>
+<div>
 
-                <p className="text-xs text-slate-500 mt-2">
-                  {item.description}
-                </p>
-              </CardContent>
+<CardTitle className="text-slate-400 text-sm">
+{item.title}
+</CardTitle>
+
+<p className="text-xs text-slate-500 mt-1">
+{item.description}
+</p>
+
+</div>
+
+<div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center group-hover:scale-110 transition">
+
+<Icon
+className={`h-6 w-6 ${
+item.title === t("Total Flags")
+? "text-blue-400"
+: item.title === t("Enabled Flags")
+? "text-green-400"
+: item.title === t("Active Rules")
+? "text-yellow-400"
+: "text-red-400"
+}`}
+/>
+
+</div>
+
+</CardHeader>
+
+<CardContent>
+
+  <h2 className="text-3xl font-bold text-white mb-3">
+  <AnimatedNumber value={item.value} />
+</h2>
+
+  {item.title === t("Active Rules") ? (
+
+  <div className="mt-4">
+    <div className="h-2 bg-slate-700 rounded-full">
+      <div
+  className="h-2 rounded-full bg-blue-500 transition-all duration-1000"
+  style={{
+    width: `${
+      totalFlags === 0
+        ? 0
+        : Math.min(
+            (totalRules / Math.max(totalFlags, 1)) * 100,
+            100
+          )
+    }%`,
+  }}
+/>
+    </div>
+  </div>
+
+) : item.title === t("Recent Changes") ? (
+
+  <div className="mt-4 space-y-2 text-xs text-slate-400">
+    <p>🟢 {t("CREATE")}</p>
+    <p>🟡 {t("UPDATE")}</p>
+    <p>🔴 {t("DELETE")}</p>
+  </div>
+
+) : (
+
+  <ResponsiveContainer width="100%" height={120}>
+  <PieChart>
+    <Pie
+      data={
+        item.title === t("Total Flags")
+          ? totalFlagsData
+          : flagStatusData
+      }
+      innerRadius={28}
+      outerRadius={45}
+      dataKey="value"
+      isAnimationActive={true}
+  animationDuration={1200}
+  animationEasing="ease-out"
+    >
+
+      {(item.title === t("Total Flags")
+        ? totalFlagsData
+        : flagStatusData
+      ).map((_, index) => (
+        <Cell
+          key={index}
+          fill={
+            item.title === t("Total Flags")
+              ? "#22c55e"
+              : COLORS[index]
+          }
+        />
+      ))}
+
+    </Pie>
+
+    <Tooltip />
+  </PieChart>
+</ResponsiveContainer>
+
+)}
+
+</CardContent>
+
+
             </Card>
           );
         })}
@@ -163,40 +387,61 @@ useEffect(() => {
 
       <div className="grid lg:grid-cols-2 gap-6">
 
-        <Card className="bg-slate-900 border-slate-800 min-h-[320px]">
-          <CardHeader>
-            <CardTitle className="text-2xl text-white">
-              Flags by Type
-            </CardTitle>
+<Card
+  onClick={() => {
+    setActiveBox("flags");
+    setTimeout(() => setActiveBox(""), 800);
+  }}
+  className={`bg-slate-900/90 border border-slate-800 rounded-2xl shadow-lg
+    hover:border-emerald-500 hover:shadow-emerald-500/20
+    transition-all duration-300 cursor-pointer
+    ${activeBox === "flags" ? "shine-click" : ""}`}
+>
+          <CardHeader className="flex justify-between items-center border-b border-slate-800">
 
-            <p className="text-slate-500 text-sm">
-              Distribution of flag return values
-            </p>
-          </CardHeader>
+<div>
+
+<CardTitle className="text-2xl font-bold">
+{t("Flags by Type")}
+</CardTitle>
+
+<p className="text-slate-500 text-sm mt-1">
+{t("Distribution of feature flags")}
+</p>
+
+</div>
+
+<div className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-sm font-semibold">
+
+{totalFlags} {t("Flags")}
+
+</div>
+
+</CardHeader>
 
           <CardContent className="pt-10">
             <div className="space-y-4">
 
-              <div className="space-y-5">
+              <div className="space-y-5 mt-4">
 
   <div className="flex items-center gap-4">
 
     <span className="w-24 text-slate-400">
-      Enabled
+      {t("Enabled")}
     </span>
 
-    <div className="flex-1 h-3 bg-slate-800 rounded-full">
+    <div className="flex-1 h-3 bg-slate-800 rounded-full shadow-inner">
 
       <div
-        className="h-3 rounded-full bg-emerald-500"
-        style={{
-          width: `${
-            totalFlags === 0
-              ? 0
-              : (enabledFlags / totalFlags) * 100
-          }%`,
-        }}
-      />
+  className="progress-animate h-3 rounded-full bg-emerald-500"
+  style={{
+    width: `${
+      totalFlags === 0
+        ? 0
+        : (enabledFlags / totalFlags) * 100
+    }%`,
+  }}
+/>
 
     </div>
 
@@ -207,21 +452,21 @@ useEffect(() => {
   <div className="flex items-center gap-4">
 
     <span className="w-24 text-slate-400">
-      Disabled
+      {t("Disabled")}
     </span>
 
-    <div className="flex-1 h-3 bg-slate-800 rounded-full">
+    <div className="flex-1 h-3 bg-slate-800 rounded-full overflow-hidden">
 
       <div
-        className="h-3 rounded-full bg-red-500"
-        style={{
-          width: `${
-            totalFlags === 0
-              ? 0
-              : ((totalFlags - enabledFlags) / totalFlags) * 100
-          }%`,
-        }}
-      />
+  className="h-3 rounded-full bg-red-500 transition-all duration-1000"
+  style={{
+    width: `${
+      totalFlags === 0
+        ? 0
+        : ((totalFlags - enabledFlags) / totalFlags) * 100
+    }%`,
+  }}
+/>
 
     </div>
 
@@ -235,17 +480,26 @@ useEffect(() => {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-900 border-slate-800 min-h-[320px]">
+<Card
+  onClick={() => {
+    setActiveBox("flags");
+    setTimeout(() => setActiveBox(""), 800);
+  }}
+  className={`bg-slate-900/90 border border-slate-800 rounded-2xl shadow-lg
+    hover:border-emerald-500 hover:shadow-emerald-500/20
+    transition-all duration-300 cursor-pointer
+    ${activeBox === "flags" ? "shine-click" : ""}`}
+>
           <CardHeader className="flex flex-row justify-between items-center">
             <CardTitle className="text-2xl text-white">
-              Recent Audit Logs
+              {t("Recent Audit Logs")}
             </CardTitle>
 
             <span
   onClick={() => navigate("/audit-logs")}
   className="text-emerald-400 text-sm cursor-pointer hover:underline"
 >
-  View All
+  {t("View All")}
 </span>
           </CardHeader>
 
@@ -254,25 +508,46 @@ useEffect(() => {
   {auditLogs.length === 0 ? (
 
     <p className="text-slate-500">
-      No audit logs available
+      {t("No audit logs available")}
     </p>
 
   ) : (
 
-[...auditLogs].reverse().slice(0, 5).map((log) => (
-      <div key={log.id}>
+[...auditLogs]
+  .reverse()
+  .slice(0, 5)
+  .map((log) => (
+    <div
+key={log.id}
+className="flex justify-between items-center bg-slate-800 rounded-xl p-4 hover:bg-slate-700 transition mb-3"
+>
+      <div>
 
-        <p className="font-semibold">
-          {log.action}
-        </p>
+<p className="font-bold text-white">
+{log.action_type}
+</p>
 
-        <p className="text-slate-500 text-sm">
-          {log.time}
-        </p>
 
-      </div>
 
-    ))
+</div>
+
+      <p className="text-slate-400 text-sm">
+        {log.flag_key}
+      </p>
+
+      <div className="text-right">
+
+<p className="text-xs text-green-400">
+{new Date(log.created_at).toLocaleDateString()}
+</p>
+
+<p className="text-xs text-slate-500">
+{new Date(log.created_at).toLocaleTimeString()}
+</p>
+
+</div>
+    </div>
+))
 
   )}
 

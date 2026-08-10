@@ -7,13 +7,11 @@ export const evaluateFlag = async (
 ) => {
 
   const res = await api.post(
-    `/evaluate/${flagId}`,
-    null,
+    `/evaluate/${flagId}/evaluate`,
     {
-      params: {
-        user_id: userId,
-        environment: environment,
-      },
+      user_id: userId,
+      environment: environment,
+      country: "India"
     }
   );
 

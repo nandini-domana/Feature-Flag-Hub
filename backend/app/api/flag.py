@@ -6,6 +6,7 @@ from app.database.database import get_db
 from app.models.flag import Flag
 from app.schemas.flag import FlagCreate, FlagResponse
 from app.api.audit import add_audit_log
+from app.models.environment import Environment
 
 
 router = APIRouter(
@@ -13,8 +14,12 @@ router = APIRouter(
     tags=["Flags"]
 )
 
-
-@router.post("/", response_model=FlagResponse)
+@router.post(
+    "/",
+    response_model=FlagResponse,
+    summary="Create Feature Flag",
+    description="Creates a new feature flag."
+)
 def create_flag(flag: FlagCreate, db: Session = Depends(get_db)):
 
     new_flag = Flag(
@@ -29,12 +34,31 @@ def create_flag(flag: FlagCreate, db: Session = Depends(get_db)):
     db.add(new_flag)
     db.commit()
     db.refresh(new_flag)
-    add_audit_log(f"Created Flag: {new_flag.name}")
-
+    add_audit_log(
+    db=db,
+    actor="admin",
+    action_type="CREATE",
+    flag_key=new_flag.key,
+    environment=get_environment_name(
+    db,
+    flag.environment_id
+),
+    before={},
+    after={
+        "name": new_flag.name,
+        "key": new_flag.key,
+        "enabled": new_flag.enabled
+    }
+)
     return new_flag
 
 
-@router.get("/", response_model=list[FlagResponse])
+@router.get(
+    "/",
+    response_model=list[FlagResponse],
+    summary="Get All Feature Flags",
+    description="Returns all feature flags."
+)
 def get_flags(db: Session = Depends(get_db)):
 
     return db.query(Flag).all()
@@ -46,7 +70,12 @@ from fastapi import Depends
 from app.database.database import get_db
 
 
-@router.put("/{flag_id}", response_model=FlagResponse)
+@router.put(
+    "/{flag_id}",
+    response_model=FlagResponse,
+    summary="Update Feature Flag",
+    description="Updates an existing feature flag."
+)
 def update_flag(
     flag_id: int,
     updated_flag: FlagCreate,
@@ -54,23 +83,48 @@ def update_flag(
 ):
     flag = db.query(Flag).filter(Flag.id == flag_id).first()
 
+
     if not flag:
         raise HTTPException(status_code=404, detail="Flag not found")
+
+    before = {
+        "name": flag.name,
+        "key": flag.key,
+        "enabled": flag.enabled
+    }
 
     flag.name = updated_flag.name
     flag.key = updated_flag.key
     flag.description = updated_flag.description
-    flag.type=updated_flag.type,
+    flag.type = updated_flag.type
     flag.enabled = updated_flag.enabled
 
     db.commit()
     db.refresh(flag)
-    add_audit_log(f"Updated Flag: {flag.name}")
-
+    add_audit_log(
+    db=db,
+    actor="admin",
+    action_type="UPDATE",
+    flag_key=flag.key,
+environment=get_environment_name(
+    db,
+    flag.environment_id
+),
+    before=before,
+    after={
+        "name": flag.name,
+        "key": flag.key,
+        "enabled": flag.enabled
+    }
+)
 
     return flag
 
-@router.delete("/{flag_id}")
+@router.delete(
+    "/{flag_id}",
+    summary="Delete Feature Flag",
+    description="Deletes a feature flag."
+)
 def delete_flag(
     flag_id: int,
     db: Session = Depends(get_db)
@@ -80,17 +134,38 @@ def delete_flag(
     if not flag:
         raise HTTPException(status_code=404, detail="Flag not found")
 
+    before = {
+        "name": flag.name,
+        "key": flag.key,
+        "enabled": flag.enabled
+}
+
     db.delete(flag)
     db.commit()
-    add_audit_log(f"Deleted Flag: {flag.name}")
-
+    add_audit_log(
+    db=db,
+    actor="admin",
+    action_type="DELETE",
+    flag_key=flag.key,
+environment=get_environment_name(
+    db,
+    flag.environment_id
+),
+    before=before,
+    after={}
+)
 
 
     return {
         "message": "Flag deleted successfully"
     }
 
-@router.get("/{flag_id}", response_model=FlagResponse)
+@router.get(
+    "/{flag_id}",
+    response_model=FlagResponse,
+    summary="Get Feature Flag",
+    description="Returns a feature flag by ID."
+)
 def get_flag(
     flag_id: int,
     db: Session = Depends(get_db)
@@ -102,20 +177,43 @@ def get_flag(
 
     return flag
 
-@router.patch("/{flag_id}/toggle", response_model=FlagResponse)
+
+@router.patch(
+    "/{flag_id}/toggle",
+    response_model=FlagResponse,
+    summary="Toggle Feature Flag",
+    description="Enables or disables a feature flag."
+)
 def toggle_flag(
     flag_id: int,
     db: Session = Depends(get_db)
 ):
     flag = db.query(Flag).filter(Flag.id == flag_id).first()
 
+
     if not flag:
         raise HTTPException(status_code=404, detail="Flag not found")
-
+    before = {
+        "enabled": flag.enabled
+}
     flag.enabled = not flag.enabled
 
     db.commit()
     db.refresh(flag)
+    add_audit_log(
+    db=db,
+    actor="admin",
+    action_type="TOGGLE",
+    flag_key=flag.key,
+environment=get_environment_name(
+    db,
+    flag.environment_id
+),
+    before=before,
+    after={
+        "enabled": flag.enabled
+    }
+)
 
     return flag
 
@@ -173,3 +271,13 @@ def clone_flag(
     db.refresh(cloned_flag)
 
     return cloned_flag
+
+def get_environment_name(db, environment_id):
+    environment = db.query(Environment).filter(
+        Environment.id == environment_id
+    ).first()
+
+    if environment:
+        return environment.name
+
+    return "Unknown"

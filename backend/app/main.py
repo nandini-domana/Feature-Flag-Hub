@@ -21,6 +21,13 @@ from app.api.audit import router as audit_router
 from app.models.audit_log import AuditLog
 from app.api.evaluate import router as evaluate_router
 from app.models.group_targeting import GroupTargeting
+from app.models.evaluation_analytics import EvaluationAnalytics
+from app.api.evaluation_metrics import router as metrics_router
+from app.api.cleanup import router as cleanup_router
+from app.api.system_status import router as system_status_router
+from app.models.targeting_rule import TargetingRule
+
+
 
 print("Feature Flag Router Imported Successfully!")
 
@@ -31,10 +38,21 @@ GroupTargeting.metadata.create_all(bind=engine)
 PercentageRollout.metadata.create_all(bind=engine)
 EnvironmentOverride.metadata.create_all(bind=engine)
 AuditLog.metadata.create_all(bind=engine)
+TargetingRule.metadata.create_all(bind=engine)
+
+from fastapi import FastAPI
 
 app = FastAPI(
     title="Feature Flag Hub API",
-    version="1.0.0"
+    description="A Feature Flag Management System built with FastAPI.",
+    version="1.0.0",
+    contact={
+        "name": "Nandini Domana",
+        "email": "nandinidomana@gmail.com"
+    },
+    license_info={
+        "name": "MIT License"
+    }
 )
 
 app.add_middleware(
@@ -60,6 +78,9 @@ app.include_router(group_targeting_router)
 app.include_router(evaluate_router)
 app.include_router(environment_override_router)
 app.include_router(audit_router)
+app.include_router(metrics_router)
+app.include_router(cleanup_router)
+app.include_router(system_status_router)
 
 @app.get("/")
 def root():

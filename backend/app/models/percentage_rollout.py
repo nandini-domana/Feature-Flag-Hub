@@ -5,5 +5,5 @@ class PercentageRollout(Base):
     __tablename__ = "percentage_rollouts"
 
     id = Column(Integer, primary_key=True, index=True)
-    flag_id = Column(Integer, ForeignKey("feature_flags.id"))
+    flag_id = Column(Integer, ForeignKey("flags.id"))
     percentage = Column(Integer, default=0)

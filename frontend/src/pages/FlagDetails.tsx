@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getFeatureFlags } from "../api/featureFlag";
-
+import { getMetrics } from "../api/evaluation";
+import { useTranslation } from "react-i18next";
+import {
+  getPercentageRollout,
+  savePercentageRollout,
+} from "../api/percentageRollout";
 import {
   getWhitelistUsers,
   addWhitelistUser,
@@ -17,6 +22,16 @@ import {
 } from "../api/targeting";
 
 import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+
+import {
   Shield,
   Users,
   Users2,
@@ -24,6 +39,7 @@ import {
   Calendar,
   Settings,
   Play,
+  BarChart3,
 } from "lucide-react";
 
 interface FeatureFlag {
@@ -36,8 +52,11 @@ interface FeatureFlag {
 
 interface Rule {
   id: number;
-  type: string;
+  flag_id: number;
+  condition: string;
   value: string;
+  enabled: boolean;
+  priority: number;
 }
 
 export default function FlagDetails() {
@@ -58,6 +77,8 @@ export default function FlagDetails() {
   const [message, setMessage] = useState("");
 
   const [groupName, setGroupName] = useState("");
+
+  const { t } = useTranslation();
   
 
   const [ruleType, setRuleType] = useState("");
@@ -68,7 +89,8 @@ export default function FlagDetails() {
     useState<number | null>(null);
 
   const [rollout, setRollout] = useState(50);
-
+  const [metrics, setMetrics] = useState<any>(null);
+const [days, setDays] = useState(7);
   const [startDate, setStartDate] = useState("");
 
   const [endDate, setEndDate] = useState("");
@@ -108,6 +130,11 @@ export default function FlagDetails() {
       icon: Settings,
     },
     {
+      id: "metrics",
+      label: "Metrics",
+      icon: BarChart3,
+    },
+    {
       id: "evaluate",
       label: "Evaluate",
       icon: Play,
@@ -116,7 +143,7 @@ export default function FlagDetails() {
 
   useEffect(() => {
     loadData();
-  }, [id]);
+  }, [id,days]);
 
   async function loadData() {
     try {
@@ -132,6 +159,14 @@ export default function FlagDetails() {
       setFlag(selected);
 
       try {
+  const rolloutData = await getPercentageRollout(selected.id);
+  setRollout(rolloutData.percentage ?? 0);
+} catch (error) {
+  console.log("Percentage Rollout API failed");
+  setRollout(0);
+}
+
+      try {
   const userData =
     await getWhitelistUsers(selected.id);
 
@@ -141,6 +176,13 @@ export default function FlagDetails() {
   console.log("Whitelist API failed");
   setUsers([]);
 }
+
+const metricsData = await getMetrics(
+  String(selected.id),
+  days
+);
+
+setMetrics(metricsData);
 
       const groupData = await getGroups();
 
@@ -231,8 +273,10 @@ const handleCreateGroup = async () => {
       return;
 
     await createTargetingRule(flag.id, {
-      type: ruleType,
+      condition: ruleType,
       value: ruleValue,
+      enabled: true,
+      priority: 1
     });
 
     setRuleType("");
@@ -241,9 +285,30 @@ const handleCreateGroup = async () => {
     loadData();
   };
 
-  const handleSaveRollout = () => {
-    alert("Rollout saved");
-  };
+  const handleSaveRollout = async () => {
+  if (!flag) return;
+
+  try {
+    const result = await savePercentageRollout({
+  flag_id: flag.id,
+  percentage: rollout,
+});
+
+    setMessage(result.message);
+
+    setTimeout(() => {
+      setMessage("");
+    }, 3000);
+
+  } catch (error) {
+    console.log(error);
+    setMessage("Failed to save rollout");
+
+    setTimeout(() => {
+      setMessage("");
+    }, 3000);
+  }
+};
 
   const handleSaveSchedule = () => {
     alert("Schedule saved");
@@ -253,6 +318,20 @@ const handleCreateGroup = async () => {
     return <div>Loading...</div>;
   }
 
+const evaluateFlag = () => {
+  fetch(`http://127.0.0.1:8000/evaluate/${flag.id}/evaluate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      country: "India",
+    }),
+  })
+    .then(res => res.json())
+    .then(data => console.log(data));
+};
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 px-4">
 
@@ -260,11 +339,10 @@ const handleCreateGroup = async () => {
   onClick={() => navigate(-1)}
   className="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg mb-4"
 >
-  ← Back
+  {t("← Back")}
 </button>
 
 <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-
   <div className="flex justify-between items-start">
 
     <div>
@@ -278,7 +356,7 @@ const handleCreateGroup = async () => {
       </p>
 
       <p className="text-slate-500 text-sm mt-4">
-        {flag.description || "No description available"}
+        {flag.description || t("No description available")}
       </p>
 
     </div>
@@ -292,14 +370,14 @@ const handleCreateGroup = async () => {
             : "bg-red-600 text-white"
         }`}
       >
-        {flag.enabled ? "Enabled" : "Disabled"}
+        {flag.enabled ? t("Enabled") : t("Disabled")}
       </span>
 
       <button
         onClick={() => navigate(`/evaluate/${flag.id}`)}
         className="block mt-5 bg-green-600 hover:bg-green-700 px-5 py-2 rounded-lg"
       >
-        Evaluate Flag
+        {t("Evaluate Flag")}
       </button>
 
     </div>
@@ -308,31 +386,30 @@ const handleCreateGroup = async () => {
 
 <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mt-8 pt-6 border-t border-slate-700">
 <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-4 hover:border-green-500 transition">
-      <p className="text-slate-400 text-sm">Type</p>
-      <p className="font-bold mt-1">Boolean</p>
+      <p className="text-slate-400 text-sm">{t("Type")}</p>
+      <p className="font-bold mt-1">{t("Boolean")}</p>
     </div>
 
     <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-4 hover:border-green-500 transition">
-      <p className="text-slate-400 text-sm">Owner</p>
-      <p className="font-bold mt-1">Admin</p>
+      <p className="text-slate-400 text-sm">{t("Owner")}</p>
+      <p className="font-bold mt-1">{t("Admin")}</p>
     </div>
 
     <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-4 hover:border-green-500 transition">
-      <p className="text-slate-400 text-sm">Default Value</p>
-      <p className="font-bold text-green-400 mt-1">False</p>
+      <p className="text-slate-400 text-sm">{t("Default Value")}</p>
+      <p className="font-bold text-green-400 mt-1">{t("False")}</p>
     </div>
 
     <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-4 hover:border-green-500 transition">
-      <p className="text-slate-400 text-sm">Last Updated</p>
-      <p className="font-bold mt-1">Just Now</p>
+      <p className="text-slate-400 text-sm">{t("Last Updated")}</p>
+      <p className="font-bold mt-1">{t("Just Now")}</p>
     </div>
 
   </div>
 
 </div>
 
-      <div className="flex gap-3 overflow-x-auto">
-
+<div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
     {tabs.map((tab) => {
 
       const Icon = tab.icon;
@@ -344,13 +421,16 @@ const handleCreateGroup = async () => {
             console.log("Clicked tab:", tab.id);
             setActiveTab(tab.id);
           }}
-          className={`flex items-center gap-2 whitespace-nowrap px-4 py-2 rounded-lg transition ${
-            activeTab === tab.id
-              ? "bg-green-600 text-white"
-              : "bg-slate-800 hover:bg-slate-700"
-          }`}
+          className={`group flex items-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl border transition-all duration-300 font-medium ${
+activeTab===tab.id
+? "bg-gradient-to-r from-green-500 to-emerald-600 border-green-500 text-white shadow-lg shadow-green-500/30 scale-105"
+: "bg-slate-900 border-slate-700 text-slate-300 hover:border-green-500 hover:text-green-400 hover:-translate-y-1"
+}`}
         >
-          <Icon size={18} />
+          <Icon
+size={18}
+className="group-hover:rotate-6 transition-transform duration-300"
+/>
           {tab.label}
         </button>
       );
@@ -362,10 +442,10 @@ const handleCreateGroup = async () => {
 
 {activeTab === "targeting" && (
 
-  <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
     <h2 className="text-green-400 text-2xl font-bold mb-5">
-      Targeting Rules
+      {t("Targeting Rules")}
     </h2>
 
 
@@ -377,19 +457,19 @@ const handleCreateGroup = async () => {
         onChange={(e) => setRuleType(e.target.value)}
       >
         <option value="">
-          Select Rule
+          {t("Select Rule")}
         </option>
 
         <option value="country">
-          Country
+          {t("Country")}
         </option>
 
         <option value="role">
-          Role
+          {t("Role")}
         </option>
 
         <option value="percentage">
-          Percentage
+          {t("Percentage")}
         </option>
 
       </select>
@@ -407,7 +487,7 @@ const handleCreateGroup = async () => {
         onClick={handleAddRule}
         className="bg-green-600 hover:bg-green-700 px-5 rounded-lg"
       >
-        Add
+        {t("Add")}
       </button>
 
     </div>
@@ -418,7 +498,7 @@ const handleCreateGroup = async () => {
       {rules.length === 0 ? (
 
         <p className="text-slate-400">
-          No targeting rules available
+          {t("No targeting rules available")}
         </p>
 
       ) : (
@@ -426,30 +506,50 @@ const handleCreateGroup = async () => {
         rules.map((rule) => (
 
           <div
-            key={rule.id}
-            className="bg-slate-800 rounded-lg p-4 flex justify-between items-center"
-          >
+  key={rule.id}
+  className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex justify-between items-center hover:border-green-500 transition-all"
+>
+  <div className="flex items-center gap-3">
 
-            <span>
-              {rule.type} : {rule.value}
-            </span>
+    <div className="w-10 h-10 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+      🎯
+    </div>
 
+    <div>
+      <p className="font-semibold text-white">
+        {t(rule.condition)}
+      </p>
 
-            <button
-              onClick={async () => {
+      <p className="text-sm text-slate-400 mt-1">
+        {t("Value")}: {rule.value}
+      </p>
 
-                await deleteTargetingRule(rule.id);
+      <p className="text-xs text-slate-500 mt-1">
+        {t("Priority")}: {rule.priority}
+      </p>
+    </div>
 
-                loadData();
+  </div>
 
-              }}
-              className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded-lg"
-            >
-              Delete
-            </button>
+  <div className="flex items-center gap-3">
 
+    <span className="px-3 py-1 rounded-full bg-green-500/20 text-green-400 text-xs font-semibold">
+      {rule.enabled ? t("Enabled") : t("Disabled")}
+    </span>
 
-          </div>
+    <button
+      onClick={async () => {
+        await deleteTargetingRule(rule.id);
+        loadData();
+      }}
+      className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded-lg"
+    >
+      {t("Delete")}
+    </button>
+
+  </div>
+
+</div>
 
         ))
 
@@ -461,12 +561,131 @@ const handleCreateGroup = async () => {
 
 )}
 
+{activeTab === "metrics" && (
+  <div>
+    <h2 className="text-2xl font-bold mb-4">
+      {t("Evaluation Metrics")}
+    </h2>
+
+    <div className="flex gap-3 mb-5">
+
+  {[7, 30, 90].map((value) => (
+    <button
+      key={value}
+      onClick={async () => {
+        setDays(value);
+        const data = await getMetrics(String(flag.id), value);
+        setMetrics(data);
+      }}
+      className={`px-4 py-2 rounded-lg ${
+        days === value
+          ? "bg-green-600"
+          : "bg-slate-700"
+      }`}
+    >
+      {value}D
+    </button>
+  ))}
+
+</div>
+
+
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+
+  <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+    <p className="text-slate-400 text-sm">📊 {t("Total Evaluations")}</p>
+    <h2 className="text-4xl font-bold text-green-400 mt-3">
+      {metrics?.total || 0}
+    </h2>
+  </div>
+
+  <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+    <p className="text-slate-400 text-sm">✅ {t("Enabled")}</p>
+    <h2 className="text-4xl font-bold text-green-500 mt-3">
+      {metrics?.enabled || 0}
+    </h2>
+  </div>
+
+  <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+    <p className="text-slate-400 text-sm">❌ {t("Disabled")}</p>
+    <h2 className="text-4xl font-bold text-red-500 mt-3">
+      {metrics?.disabled || 0}
+    </h2>
+  </div>
+
+  <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+    <p className="text-slate-400 text-sm">📈 {t("Growth")}</p>
+
+    <h2
+      className={`text-4xl font-bold mt-3 ${
+        (metrics?.growth ?? 0) >= 0
+          ? "text-green-400"
+          : "text-red-500"
+      }`}
+    >
+      {(metrics?.growth ?? 0) >= 0 ? "▲" : "▼"}{" "}
+      {metrics?.growth ?? 0}%
+    </h2>
+
+    <p className="text-xs text-slate-500 mt-2">
+      {t("Compared to previous period")}
+    </p>
+  </div>
+
+</div>
+    
+
+<div className="bg-slate-900 rounded-xl p-6 mt-6">
+
+  <h3 className="text-xl font-semibold mb-4">
+    {t("Evaluation Trend")}
+  </h3>
+
+  <ResponsiveContainer
+  width="100%"
+  height={300}
+>
+  <BarChart data={metrics?.chart || []}>
+
+    <CartesianGrid
+      stroke="#334155"
+      strokeDasharray="3 3"
+    />
+
+    <XAxis
+      dataKey="hour"
+      tick={{ fill: "#94a3b8", fontSize: 12 }}
+    />
+
+    <YAxis
+      tick={{ fill: "#94a3b8" }}
+    />
+
+    <Tooltip />
+
+    <Bar
+      dataKey="count"
+      fill="#22c55e"
+      radius={[6, 6, 0, 0]}
+      barSize={50}
+    />
+
+  </BarChart>
+</ResponsiveContainer>
+
+</div>
+
+
+  </div>
+)}
+
+
 {activeTab==="whitelist" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-User Whitelist
+{t("User Whitelist")}
 </h2>
 
 {message && (
@@ -488,7 +707,7 @@ onChange={(e)=>setUserId(e.target.value)}
 onClick={handleAddUser}
 className="bg-green-600 px-4 rounded"
 >
-Add User
+{t("Add User")}
 </button>
 
 </div>
@@ -503,7 +722,7 @@ className="bg-slate-800 p-3 rounded flex justify-between items-center"
 >
 
 <span>
-User ID: {user.user_id  || user.id}
+{t("User ID")}: {user.user_id  || user.id}
 </span>
 
 <button
@@ -519,7 +738,7 @@ onClick={async()=>{
 }}
 className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded"
 >
-Delete
+{t("Delete")}
 </button>
 
 </div>
@@ -534,16 +753,16 @@ Delete
 
 {activeTab==="groups" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-Group Targeting
+{t("Group Targeting")}
 </h2>
 
 <div className="mt-5 bg-slate-800 p-4 rounded-lg">
 
 <h3 className="text-sm text-slate-400 mb-3">
-Create New Group
+{t("Create New Group")}
 </h3>
 
 <div className="flex gap-3">
@@ -559,7 +778,7 @@ onChange={(e)=>setGroupName(e.target.value)}
 onClick={handleCreateGroup}
 className="bg-green-600 px-4 rounded"
 >
-Add Group
+{t("Add Group")}
 </button>
 
 </div>
@@ -567,7 +786,7 @@ Add Group
 </div>
 
 <h3 className="text-sm text-slate-400 mb-3">
-Available Groups
+{t("Available Groups")}
 </h3>
 
 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-5">
@@ -594,7 +813,7 @@ Available Groups
         }}
         className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded"
       >
-        Delete
+        {t("Delete")}
       </button>
     )}
 
@@ -610,11 +829,17 @@ Available Groups
 
 {activeTab==="rollout" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-Percentage Rollout
+{t("Percentage Rollout")}
 </h2>
+
+{message && (
+  <p className="text-green-400 mt-3">
+    {message}
+  </p>
+)}
 
 <input
 type="range"
@@ -626,14 +851,14 @@ className="w-full mt-5"
 />
 
 <p className="mt-3 text-green-400">
-Current: {rollout}%
+{t("Current")}: {rollout}%
 </p>
 
 <button
 onClick={handleSaveRollout}
 className="mt-4 bg-green-600 px-4 py-2 rounded"
 >
-Save Rollout
+{t("Save Rollout")}
 </button>
 
 </div>
@@ -642,10 +867,10 @@ Save Rollout
 
 {activeTab==="schedule" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-Schedule
+{t("Schedule")}
 </h2>
 
 <div className="grid md:grid-cols-2 gap-4 mt-5">
@@ -670,7 +895,7 @@ className="bg-slate-800 p-2 rounded"
 onClick={handleSaveSchedule}
 className="bg-green-600 px-4 py-2 rounded mt-4"
 >
-Save Schedule
+{t("Save Schedule")}
 </button>
 
 </div>
@@ -679,17 +904,17 @@ Save Schedule
 
 {activeTab==="overrides" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-Environment Overrides
+{t("Environment Overrides")}
 </h2>
 
 <button
 onClick={()=>navigate(`/environment-overrides/${flag.id}`)}
 className="mt-4 bg-blue-600 px-4 py-2 rounded"
 >
-Open Overrides
+{t("Open Overrides")}
 </button>
 
 </div>
@@ -698,17 +923,17 @@ Open Overrides
 
 {activeTab==="evaluate" && (
 
-<div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+<div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-lg hover:shadow-green-500/10 transition-all duration-300">
 
 <h2 className="text-xl font-bold">
-Evaluate Feature Flag
+{t("Evaluate Feature Flag")}
 </h2>
 
 <button
 onClick={()=>navigate(`/evaluate/${flag.id}`)}
 className="mt-4 bg-green-600 px-5 py-2 rounded"
 >
-Open Evaluation
+{t("Open Evaluation")}
 </button>
 
 </div>
