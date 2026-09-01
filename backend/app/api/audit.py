@@ -33,12 +33,20 @@ def add_audit_log(
     db.commit()
 
 
-@router.get("/")
+@router.get(
+    "/",
+   summary="Get Audit Logs",
+    description="Returns all audit logs ordered by the latest activity."
+)
 def get_logs(db: Session = Depends(get_db)):
     return db.query(AuditLog).order_by(AuditLog.id.desc()).all()
 
 
-@router.delete("/{log_id}")
+@router.delete(
+    "/{log_id}",
+    summary="Delete Audit Log",
+    description="Deletes an audit log by its ID."
+)
 def delete_log(log_id: int, db: Session = Depends(get_db)):
     log = db.query(AuditLog).filter(AuditLog.id == log_id).first()
 
